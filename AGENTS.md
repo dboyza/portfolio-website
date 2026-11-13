@@ -1,5 +1,8 @@
 # Repository guidance
 
+This is a living document.
+Keep it accurate as the project evolves, and correct or prune guidance that the code or a user decision has superseded.
+
 - Use normal hyphens, never em dashes.
 - Create local commits after changes, without agent co-author attribution.
 - Push only when the user explicitly requests it.
@@ -25,9 +28,29 @@
 - Use a dark theme only, spell the employer `JPMorganChase`, and keep the terminal visible without a disclosure.
 - Keep projects visible and interactive.
 
+## Design language
+
+- The site is styled as an operator console: sharp-cornered `.panel` surfaces with corner ticks, Geist Mono labels, status LEDs, and an ice-blue accent.
+- Shared tokens and primitives live in `src/styles/base.css`; chrome, hero, and section styles sit beside it and are imported in order by `src/index.css`.
+- Console readouts must show real values, such as the live clock and cursor position; never invent metrics or statuses.
+- Pointer effects are opt-in through `data-spotlight`, `data-magnetic`, and `data-tilt`, all driven by `src/lib/pointer-fx.ts`.
+- Hero entrances and `Decode` text wait for the boot sequence through `src/lib/boot.ts`; the boot plays once per session and never under reduced motion.
+- The projects section pins only when `PINNED_PROJECTS_QUERY` in `src/lib/motion.ts` matches; keep it identical to the media query in `src/styles/sections.css`.
+- Keep the contact globe isolated in `Globe.tsx`, and pause it offscreen, in hidden tabs, and for reduced motion.
+
+## UI SDK
+
+- Dialogs, the command palette, tooltips, hover cards, and toasts use `@ui-sdk/react`, which is unstyled and in beta.
+- Before using it, read `node_modules/@ui-sdk/react/docs/llms.txt` and the page for each component under `docs/components/`.
+- Dialog roots render once in `App.tsx`; open them from anywhere with the shared controllers in `src/lib/overlays.ts`.
+- Keep `@layer ui-sdk;` as the first line of `src/index.css` so project styles override the SDK's defaults.
+- Run navigation and other follow-up actions after a modal dialog finishes closing, because it locks page scrolling while open.
+
 ## Visual assets
 
-- Run `npm run assets:generate` to rebuild portrait variants and the social share image.
-- Keep the full-resolution portrait in `assets/`; serve responsive AVIF, WebP, and JPEG variants from `public/`.
+- Run `npm run assets:generate` to rebuild portrait variants, project screenshots, the globe land mask, and the social share image.
+- Keep full-resolution sources in `assets/`; serve generated variants from `public/`.
+- Project screenshot sources live in `assets/projects/`; list each one in the generator and in the project's `shots` in `src/data/portfolio.ts`.
+- `src/data/land-mask.json` is generated; edit the generator instead.
 - The hero and share card use the letterforms in `src/data/monogram.json`; edit the generator instead of generated image files.
 - Keep the signature initials font-independent, with shared distance-based star sampling in `src/data/sample-strokes.mjs`.

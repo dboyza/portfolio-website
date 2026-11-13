@@ -1,3 +1,11 @@
+// Screenshot variants live in public/projects as <name>.avif, .webp, and .jpg.
+export type Shot = {
+  name: string;
+  alt: string;
+  width: number;
+  height: number;
+};
+
 export type Project = {
   id: string;
   title: string;
@@ -7,6 +15,7 @@ export type Project = {
   details?: string[];
   image: string;
   imageAlt: string;
+  shots: Shot[];
   links: {
     label: string;
     href: string;
@@ -96,26 +105,18 @@ export const projects: Project[] = [
     ],
     image: '/project-pytuitor.svg',
     imageAlt: 'Pytuitor logo showing an open book with a terminal prompt',
+    shots: [
+      {
+        name: 'pytuitor-learning',
+        alt: 'Pytuitor in a terminal, with a Python lesson on the left and a Repair exercise editor and console on the right',
+        width: 1606,
+        height: 1046,
+      },
+    ],
     links: [
       { label: 'Repo', href: 'https://github.com/dboyza/pytuitor' },
     ],
     stack: ['Python', 'Textual', 'uv', 'pytest'],
-  },
-  {
-    id: 'gptskins',
-    title: 'GPTskins',
-    labType: 'Browser Extension',
-    description:
-      'A browser extension that gives ChatGPT editor-inspired themes and bundled coding fonts.',
-    details: [
-      'Choose from 34 palettes and 7 font options, with preferences synced in browser storage and no backend or external runtime dependencies.',
-    ],
-    image: '/project-gptskins.svg',
-    imageAlt: 'GPTskins logo',
-    links: [
-      { label: 'Repo', href: 'https://github.com/dboyza/GPTskins' },
-    ],
-    stack: ['JavaScript', 'Manifest V3', 'Chrome Extensions', 'Playwright'],
   },
   {
     id: 'xpubshield',
@@ -129,6 +130,14 @@ export const projects: Project[] = [
     ],
     image: '/project-xpubshield.png',
     imageAlt: 'XpubShield logo showing an orange X inside a teal shield',
+    shots: [
+      {
+        name: 'xpubshield-wallet',
+        alt: 'XpubShield Wallet with its balance, last scan time, findings, and searchable coin table',
+        width: 1144,
+        height: 768,
+      },
+    ],
     links: [
       { label: 'Repo', href: 'https://github.com/dboyza/XpubShield' },
     ],

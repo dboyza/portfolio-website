@@ -1,7 +1,62 @@
 import { Buffer } from 'node:buffer';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { geoEquirectangular, geoPath } from 'd3-geo';
 import sharp from 'sharp';
+import { feature } from 'topojson-client';
 import { createStrokeSampler } from '../src/data/sample-strokes.mjs';
+
+// Project screenshots keep their sources in assets/projects.
+// Each entry is [source, public name, rasterization density for SVG sources].
+await mkdir('public/projects', { recursive: true });
+for (const [source, name, density] of [
+  ['pytuitor-learning.svg', 'pytuitor-learning', 67],
+  ['xpubshield-wallet.jpg', 'xpubshield-wallet'],
+]) {
+  const shot = sharp(`assets/projects/${source}`, density ? { density } : {});
+  await Promise.all([
+    shot
+      .clone()
+      .avif({ quality: 62, effort: 7 })
+      .toFile(`public/projects/${name}.avif`),
+    shot
+      .clone()
+      .webp({ quality: 84, effort: 6 })
+      .toFile(`public/projects/${name}.webp`),
+    shot
+      .clone()
+      .flatten({ background: '#0b0e14' })
+      .jpeg({ quality: 84, mozjpeg: true })
+      .toFile(`public/projects/${name}.jpg`),
+  ]);
+}
+
+// The contact globe plots land from a one-bit equirectangular mask.
+const world = JSON.parse(
+  await readFile('node_modules/world-atlas/land-110m.json', 'utf8'),
+);
+const maskWidth = 360;
+const maskHeight = 180;
+const landPath = geoPath(
+  geoEquirectangular()
+    .scale(maskWidth / (2 * Math.PI))
+    .translate([maskWidth / 2, maskHeight / 2]),
+)(feature(world, world.objects.land));
+const landPixels = await sharp(
+  Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${maskWidth}" height="${maskHeight}"><rect width="100%" height="100%" fill="#000"/><path d="${landPath}" fill="#fff"/></svg>`,
+  ),
+)
+  .greyscale()
+  .raw()
+  .toBuffer();
+const landBits = Buffer.alloc((maskWidth * maskHeight) / 8);
+landPixels.forEach((value, index) => {
+  if (value > 127) landBits[index >> 3] |= 1 << (index & 7);
+});
+await writeFile(
+  'src/data/land-mask.json',
+  `${JSON.stringify({ width: maskWidth, height: maskHeight, bits: landBits.toString('base64') })}\n`,
+);
 
 // Run from the repository root with npm run assets:generate.
 // Preserve the original portrait; all public variants are generated from it.

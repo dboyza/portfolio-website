@@ -236,6 +236,19 @@ const TerminalWindow = () => {
     historyIndexRef.current = null;
   };
 
+  // The command palette runs commands here through a window event.
+  const submitRef = useRef(submitCommand);
+  useEffect(() => {
+    submitRef.current = submitCommand;
+  });
+  useEffect(() => {
+    const onRun = (event: Event) => {
+      if (event instanceof CustomEvent) submitRef.current(String(event.detail));
+    };
+    window.addEventListener('terminal:run', onRun);
+    return () => window.removeEventListener('terminal:run', onRun);
+  }, []);
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     submitCommand(command);
@@ -361,7 +374,7 @@ const TerminalWindow = () => {
 
   return (
     <div
-      className="terminal-shell premium-surface motion-lift mx-auto min-w-0 w-full max-w-[790px] overflow-hidden rounded-lg border text-left"
+      className="terminal-shell panel min-w-0 w-full overflow-hidden text-left"
       onClick={(event) => {
         if (
           hasActiveTextSelection() ||
@@ -374,6 +387,11 @@ const TerminalWindow = () => {
       }}
       onContextMenu={handleContextMenu}
     >
+      <div className="terminal-bar" aria-hidden="true">
+        <span className="led" />
+        {promptUser}
+        {promptHost}
+      </div>
       <div className="terminal-screen overflow-hidden px-5 py-6 font-mono text-sm sm:px-7">
         <pre className="terminal-ascii" aria-label="Terminal heading">
           {` ____                          ___  ____

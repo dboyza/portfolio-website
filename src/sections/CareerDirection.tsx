@@ -1,53 +1,57 @@
 import { Compass, Wrench } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import SectionHeading from '../components/SectionHeading';
 import { careerDirection } from '../data/portfolio';
 
 const CareerDirection = () => (
   <section id="career-direction" className="section-rule">
-    <div className="content-shell">
+    <div className="wide-shell">
       <SectionHeading title="Career Direction" />
-      <div className="mt-12 grid gap-5 md:grid-cols-[1.15fr_1fr]">
+      <div className="career-grid">
         <article
-          className="premium-surface motion-lift reveal-on-scroll rounded-2xl p-7 sm:p-10"
+          className="panel career-heading-panel reveal-on-scroll"
           data-reveal
+          data-spotlight
         >
+          <div className="radar" aria-hidden="true">
+            <span className="radar-sweep" />
+          </div>
           <Compass
-            size={25}
+            size={24}
             strokeWidth={1.4}
-            className="mb-8 text-sky-200"
+            className="panel-icon"
             aria-hidden="true"
           />
-          <h3 className="text-xl font-medium tracking-tight text-white">
-            Where I am headed
-          </h3>
-          <p className="mt-4 max-w-xl text-base leading-8 text-slate-400">
-            {careerDirection.lookingFor}
-          </p>
+          <h3 className="panel-title">Where I am headed</h3>
+          <p className="career-statement">{careerDirection.lookingFor}</p>
         </article>
         <article
-          className="premium-surface motion-lift reveal-on-scroll rounded-2xl p-7 sm:p-10"
+          className="panel reveal-on-scroll"
           data-reveal
-          style={{ transitionDelay: '80ms' }}
+          data-spotlight
+          style={{ transitionDelay: '90ms' }}
         >
-          <Wrench
-            size={25}
-            strokeWidth={1.4}
-            className="mb-8 text-sky-200"
-            aria-hidden="true"
-          />
-          <h3 className="text-xl font-medium tracking-tight text-white">
-            Currently sharpening
-          </h3>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {careerDirection.currentlyBuilding.map((item) => (
-              <span
-                key={item}
-                className="motion-pill rounded-full border border-white/10 px-3.5 py-2 text-sm text-slate-300"
-              >
-                {item}
-              </span>
+          <header className="panel-head">
+            <h3 className="panel-title">Currently sharpening</h3>
+            <Wrench
+              size={20}
+              strokeWidth={1.4}
+              className="panel-icon"
+              aria-hidden="true"
+            />
+          </header>
+          <ol className="process-list">
+            {careerDirection.currentlyBuilding.map((item, index) => (
+              <li key={item} style={{ '--i': index } as CSSProperties}>
+                <span className="process-index" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span className="process-name">{item}</span>
+                <span className="process-trace" aria-hidden="true" />
+                <span className="led" aria-hidden="true" />
+              </li>
             ))}
-          </div>
+          </ol>
         </article>
       </div>
     </div>

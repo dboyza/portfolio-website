@@ -1,3 +1,5 @@
+import Decode from './Decode';
+
 type SectionHeadingProps = {
   title: string;
   eyebrow?: string;
@@ -17,9 +19,15 @@ const SectionHeading = ({ title, eyebrow }: SectionHeadingProps) => {
   const label = eyebrow ?? sectionNumbers[title];
 
   return (
-    <div className="reveal-on-scroll" data-reveal>
-      {label && <p className="section-eyebrow mb-5">{label}</p>}
-      <h2 className="section-heading">{title}</h2>
+    <div className="section-head reveal-on-scroll" data-reveal>
+      {label && (
+        <p className="section-eyebrow">
+          <Decode text={label} />
+        </p>
+      )}
+      <h2 className="section-heading">
+        <Decode text={title} delay={140} />
+      </h2>
     </div>
   );
 };

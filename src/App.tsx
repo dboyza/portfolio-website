@@ -1,7 +1,12 @@
 import { useEffect } from 'react';
 import BackToTop from './components/BackToTop';
+import BootSequence from './components/BootSequence';
+import CommandPalette from './components/CommandPalette';
+import Dock from './components/Dock';
 import Footer from './components/Footer';
-import Header from './components/Header';
+import ProjectDossier from './components/ProjectDossier';
+import Toasts from './components/Toasts';
+import { initPointerFx } from './lib/pointer-fx';
 import About from './sections/About';
 import CareerDirection from './sections/CareerDirection';
 import Certifications from './sections/Certifications';
@@ -12,11 +17,12 @@ import Projects from './sections/Projects';
 import Skills from './sections/Skills';
 
 function App() {
+  useEffect(() => initPointerFx(), []);
+
   useEffect(() => {
     const revealItems = Array.from(
       document.querySelectorAll<HTMLElement>('[data-reveal]'),
     );
-    const observedItems = new WeakSet<HTMLElement>();
 
     if (!('IntersectionObserver' in window)) {
       revealItems.forEach((item) => item.classList.add('is-visible'));
@@ -37,49 +43,18 @@ function App() {
       { rootMargin: '0px 0px -48px 0px', threshold: 0.04 },
     );
 
-    const observeRevealItem = (item: HTMLElement) => {
-      if (observedItems.has(item) || item.classList.contains('is-visible')) {
-        return;
-      }
+    revealItems.forEach((item) => observer.observe(item));
 
-      observedItems.add(item);
-      observer.observe(item);
-    };
-
-    revealItems.forEach(observeRevealItem);
-
-    const mutationObserver = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        mutation.addedNodes.forEach((node) => {
-          if (!(node instanceof HTMLElement)) {
-            return;
-          }
-
-          if (node.matches('[data-reveal]')) {
-            observeRevealItem(node);
-          }
-
-          node
-            .querySelectorAll<HTMLElement>('[data-reveal]')
-            .forEach(observeRevealItem);
-        });
-      });
-    });
-
-    mutationObserver.observe(document.body, { childList: true, subtree: true });
-
-    return () => {
-      observer.disconnect();
-      mutationObserver.disconnect();
-    };
+    return () => observer.disconnect();
   }, []);
 
   return (
-    <div className="site-root relative min-h-screen text-slate-100">
+    <div className="site-root">
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
-      <Header />
+      <BootSequence />
+      <Dock />
       <main id="main-content" tabIndex={-1}>
         <Hero />
         <About />
@@ -90,10 +65,11 @@ function App() {
         <Degrees />
         <Contact />
       </main>
-      <div className="relative z-10">
-        <Footer />
-      </div>
+      <Footer />
       <BackToTop />
+      <CommandPalette />
+      <ProjectDossier />
+      <Toasts />
     </div>
   );
 }

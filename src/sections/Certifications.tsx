@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
+import LinkPreview from '../components/LinkPreview';
 import SectionHeading from '../components/SectionHeading';
 import { certifications } from '../data/portfolio';
 
@@ -6,42 +7,40 @@ const Certifications = () => (
   <section id="certifications" className="section-rule">
     <div className="wide-shell">
       <SectionHeading title="Certifications" />
-      <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="cert-grid">
         {certifications.map((certification, index) => (
-          <article
+          <div
             key={certification.name}
-            className="premium-surface motion-lift reveal-on-scroll flex flex-col rounded-2xl p-6"
+            className="reveal-on-scroll"
             data-reveal
-            style={{ transitionDelay: `${index * 60}ms` }}
+            style={{ transitionDelay: `${index * 70}ms` }}
           >
-            <div className="mb-8 flex h-24 items-center">
-              <img
-                src={certification.badge}
-                alt=""
-                className="h-24 w-24 object-contain"
-                loading="lazy"
-              />
-            </div>
-            <h3 className="text-base font-medium leading-7 tracking-tight text-slate-100">
-              {certification.name}
-            </h3>
-            <p className="mt-3 text-xs leading-6 text-slate-400">
-              Issued by {certification.issuer}
-            </p>
-            <div className="mt-auto pt-7">
-              <a
+            <article className="panel cert-card" data-tilt>
+              <span className="cert-sheen" aria-hidden="true" />
+              <div className="cert-badge">
+                <img
+                  src={certification.badge}
+                  alt=""
+                  width="112"
+                  height="112"
+                  loading="lazy"
+                />
+              </div>
+              <h3 className="cert-name">{certification.name}</h3>
+              <p className="cert-issuer">Issued by {certification.issuer}</p>
+              <LinkPreview
                 href={certification.href}
-                className="group inline-flex items-center gap-2 py-1 text-xs text-slate-300 transition hover:text-sky-200"
+                className="cert-link"
+                side="bottom"
+                title={certification.name}
+                detail={`Issued by ${certification.issuer}`}
+                media={<img src={certification.badge} alt="" loading="lazy" />}
               >
                 View Credential
-                <ArrowUpRight
-                  size={15}
-                  className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none"
-                  aria-hidden="true"
-                />
-              </a>
-            </div>
-          </article>
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </LinkPreview>
+            </article>
+          </div>
         ))}
       </div>
     </div>
