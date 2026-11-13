@@ -130,24 +130,55 @@ for (let i = 0; i < 5200; i++) {
     stars.push(`<circle cx="${sx}" cy="${sy}" r="9" fill="url(#bloom)"/>`);
   }
 }
+// Console framing matches the site: blueprint grid, corner brackets, mono labels.
+const gridLines = [];
+for (let x = 24; x < 1200; x += 72) gridLines.push(`M${x} 0V630`);
+for (let y = 27; y < 630; y += 72) gridLines.push(`M0 ${y}H1200`);
+const bracket = (x, y, dx, dy) =>
+  `M${x + dx * 20} ${y}H${x}V${y + dy * 20}`;
+const brackets = [
+  bracket(30, 30, 1, 1),
+  bracket(1170, 30, -1, 1),
+  bracket(30, 600, 1, -1),
+  bracket(1170, 600, -1, -1),
+].join('');
+// The site uppercases these focus areas in CSS; SVG text needs it done here.
+const signals = ['MLOps', 'AI/ML Platforms', 'Cloud Infrastructure']
+  .map((signal, index) => {
+    const label = signal.toUpperCase();
+    return index
+      ? `<tspan fill="#52667d" dx="14">/</tspan><tspan dx="14">${label}</tspan>`
+      : label;
+  })
+  .join('');
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
-    <radialGradient id="haze"><stop stop-color="#172b48" stop-opacity=".48"/><stop offset="1" stop-color="#06080c" stop-opacity="0"/></radialGradient>
+    <radialGradient id="haze"><stop stop-color="#172b48" stop-opacity=".5"/><stop offset="1" stop-color="#05070a" stop-opacity="0"/></radialGradient>
     <radialGradient id="bloom"><stop stop-color="#fff"/><stop offset=".12" stop-color="#d9ecff" stop-opacity=".8"/><stop offset=".5" stop-color="#9fcfff" stop-opacity=".1"/><stop offset="1" stop-color="#9fcfff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gridFade" cx=".5" cy=".42" r=".72"><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <mask id="gridMask"><rect width="1200" height="630" fill="url(#gridFade)"/></mask>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset=".2" stop-color="#d5dde8"/><stop offset="1" stop-color="#8794a8"/></linearGradient>
   </defs>
-  <rect width="1200" height="630" fill="#06080c"/>
+  <rect width="1200" height="630" fill="#05070a"/>
+  <path d="${gridLines.join('')}" stroke="#b0ccec" stroke-opacity=".05" mask="url(#gridMask)"/>
   <ellipse cx="875" cy="305" rx="370" ry="310" fill="url(#haze)"/>
   <g fill="#c7dfff">${stars.join('')}</g>
+  <path d="${brackets}" fill="none" stroke="#b5d3ef" stroke-opacity=".6"/>
   <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
-    <text x="72" y="151" fill="#a6b0bf" font-size="23">Hi, I'm</text>
-    <g fill="#f2f4f7" font-size="116" font-weight="500" letter-spacing="-6">
-      <text x="66" y="269">Dylan</text>
-      <text x="66" y="379">Boyza</text>
+    <path d="M72 143H102" stroke="#b5d3ef" stroke-width="1.5"/>
+    <text x="118" y="151" fill="#c1ccd9" font-size="23">Hi, I'm</text>
+    <g font-size="118" font-weight="500" letter-spacing="-6.5">
+      <text x="66" y="269" fill="#f8f9fb">Dylan</text>
+      <text x="66" y="379" fill="url(#steel)">Boyza</text>
     </g>
-    <text x="72" y="430" fill="#a6b0bf" font-size="23">a software engineer at JPMorganChase</text>
-    <path d="M72 519H1128" stroke="#27313e"/>
-    <text x="72" y="562" fill="#adc3db" font-size="17" letter-spacing=".4">MLOps<tspan fill="#52667d">&#160;&#160;/&#160;&#160;</tspan>AI/ML Platforms<tspan fill="#52667d">&#160;&#160;/&#160;&#160;</tspan>Cloud Infrastructure</text>
-    <text x="1128" y="562" text-anchor="end" fill="#7f8d9f" font-size="15">dylan boyza</text>
+    <text x="72" y="432" fill="#c1ccd9" font-size="23">a software engineer at JPMorganChase</text>
+    <path d="M72 519H1128" stroke="#b4cce5" stroke-opacity=".18"/>
+    <g font-family="Menlo, SFMono-Regular, Consolas, monospace" font-size="14.5" letter-spacing="1.6">
+      <circle cx="76" cy="556" r="3.5" fill="#7ee2b0"/>
+      <text x="94" y="561" fill="#aebbd0">${signals}</text>
+    </g>
+    <path d="M13 45V19C33 18 33 46 13 45ZM35 45V19C53 18 53 32.5 35 32C55 31.5 55 46 35 45Z" transform="translate(996 540) scale(.5)" fill="none" stroke="#b5d3ef" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1128" y="561" text-anchor="end" fill="#f2f4f7" font-size="16" font-weight="600" letter-spacing="-.4">dylan boyza</text>
   </g>
 </svg>`;
 await writeFile('assets/social-card.svg', svg);
