@@ -202,6 +202,13 @@ export const coreStack = ['AWS', 'Kubernetes', 'Docker', 'Terraform', 'Jenkins',
 
 export const certifications: Certification[] = [
   {
+    name: 'Claude Certified Architect - Professional',
+    issuer: 'Anthropic',
+    href: 'https://www.credly.com/badges/221f28a2-cfcf-4bad-8b47-b424f5a95a69/public_url',
+    badge: '/badge-claude-certified-architect-professional.png',
+    icon: 'anthropic',
+  },
+  {
     name: 'AWS Certified Solutions Architect - Associate',
     issuer: 'Amazon Web Services',
     href: 'https://cp.certmetrics.com/amazon/en/public/verify/credential/aff76c7b9f634d7ca27f8aa5b4c3a868',
