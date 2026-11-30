@@ -1,99 +1,9 @@
 import { useEffect, useRef } from 'react';
+import { createElevation, traceContours } from '../lib/topography.mjs';
 
 interface AnimatedBackgroundProps {
   paused?: boolean;
   className?: string;
-}
-
-// Marching-squares segments for each corner case, as pairs of cell edges
-// (0 top, 1 right, 2 bottom, 3 left).
-const CASES: number[][][] = [
-  [],
-  [[3, 2]],
-  [[2, 1]],
-  [[3, 1]],
-  [[0, 1]],
-  [
-    [0, 1],
-    [3, 2],
-  ],
-  [[0, 2]],
-  [[0, 3]],
-  [[0, 3]],
-  [[0, 2]],
-  [
-    [0, 3],
-    [1, 2],
-  ],
-  [[0, 1]],
-  [[3, 1]],
-  [[1, 2]],
-  [[3, 2]],
-  [],
-];
-
-function makeRandom(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-
-// Seeded improved Perlin noise, so the terrain is the same on every visit.
-function makeNoise(seed: number) {
-  const random = makeRandom(seed);
-  const order = Array.from({ length: 256 }, (_, index) => index);
-  for (let i = 255; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
-  const perm = Uint8Array.from({ length: 512 }, (_, index) => order[index & 255]);
-  const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
-  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-  const grad = (hash: number, x: number, y: number, z: number) => {
-    const h = hash & 15;
-    const u = h < 8 ? x : y;
-    const v = h < 4 ? y : h === 12 || h === 14 ? x : z;
-    return (h & 1 ? -u : u) + (h & 2 ? -v : v);
-  };
-  return (x: number, y: number, z: number) => {
-    const fx = Math.floor(x);
-    const fy = Math.floor(y);
-    const fz = Math.floor(z);
-    const X = fx & 255;
-    const Y = fy & 255;
-    const Z = fz & 255;
-    x -= fx;
-    y -= fy;
-    z -= fz;
-    const u = fade(x);
-    const v = fade(y);
-    const w = fade(z);
-    const A = perm[X] + Y;
-    const B = perm[X + 1] + Y;
-    const AA = perm[A] + Z;
-    const AB = perm[A + 1] + Z;
-    const BA = perm[B] + Z;
-    const BB = perm[B + 1] + Z;
-    return lerp(
-      lerp(
-        lerp(grad(perm[AA], x, y, z), grad(perm[BA], x - 1, y, z), u),
-        lerp(grad(perm[AB], x, y - 1, z), grad(perm[BB], x - 1, y - 1, z), u),
-        v,
-      ),
-      lerp(
-        lerp(grad(perm[AA + 1], x, y, z - 1), grad(perm[BA + 1], x - 1, y, z - 1), u),
-        lerp(
-          grad(perm[AB + 1], x, y - 1, z - 1),
-          grad(perm[BB + 1], x - 1, y - 1, z - 1),
-          u,
-        ),
-        v,
-      ),
-      w,
-    );
-  };
 }
 
 const AnimatedBackground = ({
@@ -117,7 +27,7 @@ const AnimatedBackground = ({
     const context = canvas.getContext('2d', { alpha: true });
     if (!context) return;
 
-    const noise = makeNoise(7);
+    const elevationAt = createElevation();
     const motionPreference = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     );
@@ -162,7 +72,7 @@ const AnimatedBackground = ({
       peak.strength +=
         ((inside ? 1 : 0) - peak.strength) * (1 - Math.exp(-delta * 4));
 
-      // Elevation is drifting noise, a broad central rise, and the cursor's peak.
+      // Sample the shared terrain, then raise the cursor's peak on top of it.
       const cell = Math.max(4, radius / 70);
       const left = Math.max(0, centerX - reach);
       const top = Math.max(0, centerY - reach);
@@ -177,10 +87,7 @@ const AnimatedBackground = ({
         const v = (top + row * cell - centerY) / radius;
         for (let column = 0; column < columns; column += 1) {
           const u = (left + column * cell - centerX) / radius;
-          let elevation =
-            noise(u * 1.15, v * 1.15, time) +
-            0.45 * noise(u * 2.4 + 7.1, v * 2.4 - 3.3, time * 1.6) +
-            0.55 * Math.exp(-(u * u + v * v) / 0.5);
+          let elevation = elevationAt(u, v, time);
           if (peak.strength > 0.001) {
             const du = u - peakU;
             const dv = v - peakV;
@@ -191,54 +98,17 @@ const AnimatedBackground = ({
         }
       }
 
-      // Marching squares traces each isoline; every fifth is an index contour.
-      const interval = mobile ? 0.1 : 0.07;
+      // Every fifth isoline is an index contour, drawn brighter.
       const minor = new Path2D();
       const major = new Path2D();
-      for (let row = 0; row < rows - 1; row += 1) {
-        for (let column = 0; column < columns - 1; column += 1) {
-          const index = row * columns + column;
-          const a = field[index];
-          const b = field[index + 1];
-          const c = field[index + columns + 1];
-          const d = field[index + columns];
-          const x = left + column * cell;
-          const y = top + row * cell;
-          const high = Math.max(a, b, c, d);
-          for (
-            let step = Math.ceil(Math.min(a, b, c, d) / interval);
-            step * interval <= high;
-            step += 1
-          ) {
-            const level = step * interval;
-            const corners =
-              (a > level ? 8 : 0) |
-              (b > level ? 4 : 0) |
-              (c > level ? 2 : 0) |
-              (d > level ? 1 : 0);
-            const segments = CASES[corners];
-            if (!segments.length) continue;
-            // Edge crossings in CASES order; unused entries are never read.
-            const ex = [
-              x + (cell * (level - a)) / (b - a),
-              x + cell,
-              x + (cell * (level - d)) / (c - d),
-              x,
-            ];
-            const ey = [
-              y,
-              y + (cell * (level - b)) / (c - b),
-              y + cell,
-              y + (cell * (level - a)) / (d - a),
-            ];
-            const path = step % 5 === 0 ? major : minor;
-            for (const [from, to] of segments) {
-              path.moveTo(ex[from], ey[from]);
-              path.lineTo(ex[to], ey[to]);
-            }
-          }
-        }
-      }
+      traceContours(
+        { field, columns, rows, cell, left, top, interval: mobile ? 0.1 : 0.07 },
+        (step, x1, y1, x2, y2) => {
+          const path = step % 5 === 0 ? major : minor;
+          path.moveTo(x1, y1);
+          path.lineTo(x2, y2);
+        },
+      );
       context.lineWidth = mobile ? 0.8 : 1;
       context.strokeStyle = 'rgba(181, 211, 239, 0.12)';
       context.stroke(minor);

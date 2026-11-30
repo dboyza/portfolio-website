@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { geoEquirectangular, geoPath } from 'd3-geo';
 import sharp from 'sharp';
 import { feature } from 'topojson-client';
-import { createStrokeSampler } from '../src/data/sample-strokes.mjs';
+import { createElevation, traceContours } from '../src/lib/topography.mjs';
 
 // Project screenshots keep their sources in assets/projects.
 // Each entry is [source, public name, rasterization density for SVG sources].
@@ -78,58 +78,33 @@ for (const width of [480, 820, 1254]) {
   ]);
 }
 
-// Share the hero's exact letterforms, with a deterministic still composition.
-const strokes = JSON.parse(await readFile('src/data/monogram.json', 'utf8'));
-const sampleMonogram = createStrokeSampler(strokes);
-let seed = 8192;
-const random = () => {
-  seed = (seed * 1664525 + 1013904223) >>> 0;
-  return seed / 4294967296;
-};
-const gaussian = () =>
-  Math.sqrt(-2 * Math.log(Math.max(random(), 0.00001))) *
-  Math.cos(random() * Math.PI * 2);
-const stars = [];
-const circle = (x, y, radius, opacity) =>
-  `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${radius.toFixed(2)}" opacity="${opacity.toFixed(2)}"/>`;
-for (let i = 0; i < 130; i++) {
-  stars.push(
-    circle(
-      random() * 1200,
-      random() * 630,
-      0.35 + random() * 0.8,
-      0.12 + random() * 0.35,
-    ),
-  );
-}
-for (let i = 0; i < 5200; i++) {
-  let x, y;
-  const lettering = i < 4100;
-  if (lettering) {
-    const point = sampleMonogram(random());
-    const scatter = random() < 0.86 ? point.spread : 0.035;
-    x = point.x + gaussian() * scatter;
-    y = point.y + gaussian() * scatter;
-  } else {
-    const angle = random() * Math.PI * 2,
-      orbit = 0.84 + random() * 0.35;
-    x = Math.cos(angle) * orbit;
-    y = Math.sin(angle) * orbit * 0.29 - x * 0.35 + gaussian() * 0.016;
-  }
-  const sx = 885 + x * 252,
-    sy = 303 + y * 252;
-  stars.push(
-    circle(
-      sx,
-      sy,
-      0.35 + random() * 0.55,
-      lettering ? 0.2 + random() * 0.68 : 0.15 + random() * 0.2,
-    ),
-  );
-  if (lettering && random() > 0.992) {
-    stars.push(`<circle cx="${sx}" cy="${sy}" r="9" fill="url(#bloom)"/>`);
+// Share the hero's terrain at its first moment, as a still composition.
+const elevationAt = createElevation();
+const terrain = { x: 870, y: 292, radius: 285 };
+const reach = terrain.radius * 1.35;
+const cell = 4;
+const left = Math.max(0, terrain.x - reach);
+const top = Math.max(0, terrain.y - reach);
+const columns = Math.ceil((Math.min(1200, terrain.x + reach) - left) / cell) + 1;
+const rows = Math.ceil((Math.min(630, terrain.y + reach) - top) / cell) + 1;
+const field = new Float32Array(columns * rows);
+for (let row = 0; row < rows; row += 1) {
+  for (let column = 0; column < columns; column += 1) {
+    field[row * columns + column] = elevationAt(
+      (left + column * cell - terrain.x) / terrain.radius,
+      (top + row * cell - terrain.y) / terrain.radius,
+      0,
+    );
   }
 }
+const contours = { minor: [], major: [] };
+traceContours(
+  { field, columns, rows, cell, left, top, interval: 0.07 },
+  (step, x1, y1, x2, y2) =>
+    contours[step % 5 ? 'minor' : 'major'].push(
+      `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`,
+    ),
+);
 // Console framing matches the site: blueprint grid, corner brackets, mono labels.
 const gridLines = [];
 for (let x = 24; x < 1200; x += 72) gridLines.push(`M${x} 0V630`);
@@ -153,16 +128,20 @@ const signals = ['MLOps', 'AI/ML Platforms', 'Cloud Infrastructure']
   .join('');
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
-    <radialGradient id="haze"><stop stop-color="#172b48" stop-opacity=".5"/><stop offset="1" stop-color="#05070a" stop-opacity="0"/></radialGradient>
-    <radialGradient id="bloom"><stop stop-color="#fff"/><stop offset=".12" stop-color="#d9ecff" stop-opacity=".8"/><stop offset=".5" stop-color="#9fcfff" stop-opacity=".1"/><stop offset="1" stop-color="#9fcfff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="terrainFade" gradientUnits="userSpaceOnUse" cx="${terrain.x}" cy="${terrain.y}" r="${reach}"><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="floorFade" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" stop-color="#fff"/><stop offset=".92" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="terrainMask"><rect width="1200" height="630" fill="url(#terrainFade)"/></mask>
+    <mask id="floorMask"><rect width="1200" height="630" fill="url(#floorFade)"/></mask>
     <radialGradient id="gridFade" cx=".5" cy=".42" r=".72"><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
     <mask id="gridMask"><rect width="1200" height="630" fill="url(#gridFade)"/></mask>
     <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset=".2" stop-color="#d5dde8"/><stop offset="1" stop-color="#8794a8"/></linearGradient>
   </defs>
   <rect width="1200" height="630" fill="#05070a"/>
   <path d="${gridLines.join('')}" stroke="#b0ccec" stroke-opacity=".05" mask="url(#gridMask)"/>
-  <ellipse cx="875" cy="305" rx="370" ry="310" fill="url(#haze)"/>
-  <g fill="#c7dfff">${stars.join('')}</g>
+  <g mask="url(#floorMask)"><g mask="url(#terrainMask)" fill="none" stroke="#b5d3ef">
+    <path d="${contours.minor.join('')}" stroke-opacity=".2"/>
+    <path d="${contours.major.join('')}" stroke-opacity=".42"/>
+  </g></g>
   <path d="${brackets}" fill="none" stroke="#b5d3ef" stroke-opacity=".6"/>
   <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
     <path d="M72 143H102" stroke="#b5d3ef" stroke-width="1.5"/>

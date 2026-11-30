@@ -4,7 +4,7 @@ import { reducedMotion } from '../lib/motion';
 
 const STORAGE_KEY = 'boyzaos-booted';
 const LINES = [
-  'init starfield',
+  'init terrain',
   'load profile: dylan boyza',
   'mount sections',
   'link command palette',
