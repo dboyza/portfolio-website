@@ -1,5 +1,3 @@
-import monogramStrokes from '../data/monogram.json';
-import { createStrokeSampler } from '../data/sample-strokes.mjs';
 import { useEffect, useRef } from 'react';
 
 interface AnimatedBackgroundProps {
@@ -7,32 +5,31 @@ interface AnimatedBackgroundProps {
   className?: string;
 }
 
-interface Star {
-  x: number;
-  y: number;
-  z: number;
-  size: number;
-  phase: number;
-  luminous: boolean;
-  dx: number;
-  dy: number;
-  vx: number;
-  vy: number;
-  screenX: number;
-  screenY: number;
-  arrivalX: number;
-  arrivalY: number;
-  arrivalDelay: number;
-  arrivalDuration: number;
-  arrivalBend: number;
-}
-
-const COLORS = [
-  'rgba(114, 155, 206, 0.24)',
-  'rgba(145, 187, 229, 0.38)',
-  'rgba(177, 207, 243, 0.55)',
-  'rgba(208, 229, 252, 0.72)',
-  'rgba(245, 249, 255, 0.96)',
+// Marching-squares segments for each corner case, as pairs of cell edges
+// (0 top, 1 right, 2 bottom, 3 left).
+const CASES: number[][][] = [
+  [],
+  [[3, 2]],
+  [[2, 1]],
+  [[3, 1]],
+  [[0, 1]],
+  [
+    [0, 1],
+    [3, 2],
+  ],
+  [[0, 2]],
+  [[0, 3]],
+  [[0, 3]],
+  [[0, 2]],
+  [
+    [0, 3],
+    [1, 2],
+  ],
+  [[0, 1]],
+  [[3, 1]],
+  [[1, 2]],
+  [[3, 2]],
+  [],
 ];
 
 function makeRandom(seed: number) {
@@ -43,76 +40,60 @@ function makeRandom(seed: number) {
   };
 }
 
-// Custom signature curves keep the star lettering independent of font loading.
-const sampleMonogram = createStrokeSampler(monogramStrokes);
-
-function makeParticles(count: number) {
-  const random = makeRandom(8192);
-  const arrivalRandom = makeRandom(2026);
-  const gaussian = () =>
-    Math.sqrt(-2 * Math.log(Math.max(random(), 0.00001))) *
-    Math.cos(random() * Math.PI * 2);
-  const groups: Star[][] = COLORS.map(() => []);
-  for (let index = 0; index < count; index += 1) {
-    const lettering = index < count * 0.79;
-    let x: number;
-    let y: number;
-    let z: number;
-    if (lettering) {
-      const point = sampleMonogram(random());
-      const scatter = random() < 0.86 ? point.spread : 0.035;
-      x = point.x + gaussian() * scatter;
-      y = point.y + gaussian() * scatter;
-      z = gaussian() * 0.045;
-    } else {
-      // Inclined orbital dust surrounds the initials without obscuring them.
-      const angle = random() * Math.PI * 2;
-      const orbit = 0.84 + random() * 0.35;
-      const spread = gaussian() * 0.016;
-      x = Math.cos(angle) * orbit;
-      y = Math.sin(angle) * orbit * 0.29 - x * 0.35 + spread;
-      z = Math.sin(angle) * 0.22 + gaussian() * 0.025;
-    }
-    const color = Math.min(4, Math.floor(Math.pow(random(), 1.65) * 5));
-    groups[lettering ? color : Math.min(color, 2)].push({
-      x,
-      y,
-      z,
-      size: 0.55 + random() * (color === 4 ? 1.0 : 0.65),
-      phase: random() * Math.PI * 2,
-      luminous: lettering && random() > 0.978,
-      dx: 0,
-      dy: 0,
-      vx: 0,
-      vy: 0,
-      screenX: 0,
-      screenY: 0,
-      arrivalX: arrivalRandom() * 1.4 - 0.2,
-      arrivalY: arrivalRandom() * 1.4 - 0.2,
-      arrivalDelay: arrivalRandom() * 0.45,
-      arrivalDuration: 2.2 + arrivalRandom() * 0.8,
-      arrivalBend: (arrivalRandom() - 0.5) * 0.5,
-    });
+// Seeded improved Perlin noise, so the terrain is the same on every visit.
+function makeNoise(seed: number) {
+  const random = makeRandom(seed);
+  const order = Array.from({ length: 256 }, (_, index) => index);
+  for (let i = 255; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
   }
-  return groups;
-}
-
-function makeBloom() {
-  const sprite = document.createElement('canvas');
-  sprite.width = 64;
-  sprite.height = 64;
-  const context = sprite.getContext('2d');
-  if (context) {
-    const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    gradient.addColorStop(0.07, 'rgba(239, 248, 255, 0.95)');
-    gradient.addColorStop(0.18, 'rgba(170, 212, 255, 0.48)');
-    gradient.addColorStop(0.45, 'rgba(120, 179, 252, 0.1)');
-    gradient.addColorStop(1, 'rgba(120, 179, 252, 0)');
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, 64, 64);
-  }
-  return sprite;
+  const perm = Uint8Array.from({ length: 512 }, (_, index) => order[index & 255]);
+  const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  const grad = (hash: number, x: number, y: number, z: number) => {
+    const h = hash & 15;
+    const u = h < 8 ? x : y;
+    const v = h < 4 ? y : h === 12 || h === 14 ? x : z;
+    return (h & 1 ? -u : u) + (h & 2 ? -v : v);
+  };
+  return (x: number, y: number, z: number) => {
+    const fx = Math.floor(x);
+    const fy = Math.floor(y);
+    const fz = Math.floor(z);
+    const X = fx & 255;
+    const Y = fy & 255;
+    const Z = fz & 255;
+    x -= fx;
+    y -= fy;
+    z -= fz;
+    const u = fade(x);
+    const v = fade(y);
+    const w = fade(z);
+    const A = perm[X] + Y;
+    const B = perm[X + 1] + Y;
+    const AA = perm[A] + Z;
+    const AB = perm[A + 1] + Z;
+    const BA = perm[B] + Z;
+    const BB = perm[B + 1] + Z;
+    return lerp(
+      lerp(
+        lerp(grad(perm[AA], x, y, z), grad(perm[BA], x - 1, y, z), u),
+        lerp(grad(perm[AB], x, y - 1, z), grad(perm[BB], x - 1, y - 1, z), u),
+        v,
+      ),
+      lerp(
+        lerp(grad(perm[AA + 1], x, y, z - 1), grad(perm[BA + 1], x - 1, y, z - 1), u),
+        lerp(
+          grad(perm[AB + 1], x, y - 1, z - 1),
+          grad(perm[BB + 1], x - 1, y - 1, z - 1),
+          u,
+        ),
+        v,
+      ),
+      w,
+    );
+  };
 }
 
 const AnimatedBackground = ({
@@ -136,14 +117,7 @@ const AnimatedBackground = ({
     const context = canvas.getContext('2d', { alpha: true });
     if (!context) return;
 
-    const random = makeRandom(451);
-    const fieldStars = Array.from({ length: 160 }, () => ({
-      x: random(),
-      y: random(),
-      radius: 0.3 + Math.pow(random(), 3) * 1.15,
-      opacity: 0.12 + random() * 0.5,
-      phase: random() * Math.PI * 2,
-    }));
+    const noise = makeNoise(7);
     const motionPreference = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     );
@@ -151,194 +125,141 @@ const AnimatedBackground = ({
     let visible = true;
     let width = 0;
     let height = 0;
-    let radius = 0;
-    let groups: Star[][] = [];
-    let mobileComposition: boolean | null = null;
+    let mobile = false;
+    let field = new Float32Array(0);
     let animationFrame = 0;
     let previousTime = 0;
     let elapsed = 0;
-    // Active animation time keeps the entrance paused with the rest of the scene.
-    // It is never reset on resize, scroll, or when playback resumes.
-    let arrivalElapsed = reducedMotion || pausedRef.current ? 3.45 : 0;
-    let viewX = 0;
-    let viewY = 0;
-    const pointer = {
-      active: false,
-      clientX: 0,
-      clientY: 0,
-      lastX: 0,
-      lastY: 0,
-      moved: false,
-    };
-    const bloom = makeBloom();
+    const pointer = { active: false, clientX: 0, clientY: 0 };
+    // The cursor's peak eases toward the pointer and swells or settles smoothly.
+    const peak = { x: 0, y: 0, strength: 0 };
 
     const draw = (delta = 0) => {
       context.clearRect(0, 0, width, height);
-      for (const star of fieldStars) {
-        context.globalAlpha =
-          star.opacity *
-          (reducedMotion
-            ? 1
-            : 0.82 + Math.sin(elapsed * 0.48 + star.phase) * 0.18);
-        context.fillStyle = '#dceaff';
-        context.beginPath();
-        context.arc(
-          star.x * width + viewX * 3,
-          star.y * height + viewY * 3,
-          star.radius,
-          0,
-          Math.PI * 2,
-        );
-        context.fill();
-      }
-      context.globalAlpha = 1;
+      const radius = mobile
+        ? Math.min(width * 0.45, 300)
+        : Math.min(width * 0.29, height * 0.49, 520);
+      const centerX = width * (mobile ? 0.5 : 0.7);
+      const centerY = height * (mobile ? 0.27 : 0.43);
+      const reach = radius * 1.35;
 
-      // Client coordinates are remapped every frame so scrolling cannot leave a
-      // phantom cursor behind in the hero. A swept segment catches fast gestures.
+      // Client coordinates are remapped every frame so scrolling cannot strand
+      // the peak somewhere the cursor has already left.
       const rect = scene.getBoundingClientRect();
       const px = pointer.clientX - rect.left;
       const py = pointer.clientY - rect.top;
       const inside =
         pointer.active && px >= 0 && px <= width && py >= 0 && py <= height;
-      const startX = pointer.moved ? pointer.lastX - rect.left : px;
-      const startY = pointer.moved ? pointer.lastY - rect.top : py;
-      const sweepX = px - startX;
-      const sweepY = py - startY;
-      const sweepLength = sweepX * sweepX + sweepY * sweepY;
-      const interactionRadius = mobileComposition ? 83 : 115;
-      const targetViewX = inside ? (px / width - 0.5) * 2 : 0;
-      const targetViewY = inside ? (py / height - 0.5) * 2 : 0;
-      const easing = 1 - Math.exp(-delta * 3);
-      viewX += (targetViewX - viewX) * easing;
-      viewY += (targetViewY - viewY) * easing;
-      const centerX = width * (mobileComposition ? 0.5 : 0.7) + viewX * 7;
-      const centerY = height * (mobileComposition ? 0.27 : 0.43) + viewY * 5;
-      const yaw = reducedMotion
-        ? -0.08
-        : -0.08 + Math.sin(elapsed * 0.12) * 0.06 + viewX * 0.045;
-      const pitch = reducedMotion
-        ? 0.04
-        : 0.04 + Math.sin(elapsed * 0.09) * 0.035 + viewY * 0.025;
-      const cosine = Math.cos(yaw);
-      const sine = Math.sin(yaw);
+      if (inside && peak.strength < 0.01) {
+        peak.x = px;
+        peak.y = py;
+      }
+      if (inside) {
+        const follow = 1 - Math.exp(-delta * 7);
+        peak.x += (px - peak.x) * follow;
+        peak.y += (py - peak.y) * follow;
+      }
+      peak.strength +=
+        ((inside ? 1 : 0) - peak.strength) * (1 - Math.exp(-delta * 4));
 
-      // A broad, restrained glow gives the sculpture depth without a hot core.
-      const haze = context.createRadialGradient(
+      // Elevation is drifting noise, a broad central rise, and the cursor's peak.
+      const cell = Math.max(4, radius / 70);
+      const left = Math.max(0, centerX - reach);
+      const top = Math.max(0, centerY - reach);
+      const columns =
+        Math.ceil((Math.min(width, centerX + reach) - left) / cell) + 1;
+      const rows = Math.ceil((Math.min(height, centerY + reach) - top) / cell) + 1;
+      if (field.length < columns * rows) field = new Float32Array(columns * rows);
+      const time = elapsed * 0.035;
+      const peakU = (peak.x - centerX) / radius;
+      const peakV = (peak.y - centerY) / radius;
+      for (let row = 0; row < rows; row += 1) {
+        const v = (top + row * cell - centerY) / radius;
+        for (let column = 0; column < columns; column += 1) {
+          const u = (left + column * cell - centerX) / radius;
+          let elevation =
+            noise(u * 1.15, v * 1.15, time) +
+            0.45 * noise(u * 2.4 + 7.1, v * 2.4 - 3.3, time * 1.6) +
+            0.55 * Math.exp(-(u * u + v * v) / 0.5);
+          if (peak.strength > 0.001) {
+            const du = u - peakU;
+            const dv = v - peakV;
+            elevation +=
+              0.34 * peak.strength * Math.exp(-(du * du + dv * dv) / 0.03);
+          }
+          field[row * columns + column] = elevation;
+        }
+      }
+
+      // Marching squares traces each isoline; every fifth is an index contour.
+      const interval = mobile ? 0.1 : 0.07;
+      const minor = new Path2D();
+      const major = new Path2D();
+      for (let row = 0; row < rows - 1; row += 1) {
+        for (let column = 0; column < columns - 1; column += 1) {
+          const index = row * columns + column;
+          const a = field[index];
+          const b = field[index + 1];
+          const c = field[index + columns + 1];
+          const d = field[index + columns];
+          const x = left + column * cell;
+          const y = top + row * cell;
+          const high = Math.max(a, b, c, d);
+          for (
+            let step = Math.ceil(Math.min(a, b, c, d) / interval);
+            step * interval <= high;
+            step += 1
+          ) {
+            const level = step * interval;
+            const corners =
+              (a > level ? 8 : 0) |
+              (b > level ? 4 : 0) |
+              (c > level ? 2 : 0) |
+              (d > level ? 1 : 0);
+            const segments = CASES[corners];
+            if (!segments.length) continue;
+            // Edge crossings in CASES order; unused entries are never read.
+            const ex = [
+              x + (cell * (level - a)) / (b - a),
+              x + cell,
+              x + (cell * (level - d)) / (c - d),
+              x,
+            ];
+            const ey = [
+              y,
+              y + (cell * (level - b)) / (c - b),
+              y + cell,
+              y + (cell * (level - a)) / (d - a),
+            ];
+            const path = step % 5 === 0 ? major : minor;
+            for (const [from, to] of segments) {
+              path.moveTo(ex[from], ey[from]);
+              path.lineTo(ex[to], ey[to]);
+            }
+          }
+        }
+      }
+      context.lineWidth = mobile ? 0.8 : 1;
+      context.strokeStyle = 'rgba(181, 211, 239, 0.12)';
+      context.stroke(minor);
+      context.strokeStyle = 'rgba(181, 211, 239, 0.26)';
+      context.stroke(major);
+
+      // Fade the terrain into the page so it never shows a hard edge.
+      const vignette = context.createRadialGradient(
         centerX,
         centerY,
         0,
         centerX,
         centerY,
-        radius * 1.05,
+        reach,
       );
-      haze.addColorStop(0, 'rgba(80, 134, 210, 0.055)');
-      haze.addColorStop(0.55, 'rgba(64, 113, 185, 0.025)');
-      haze.addColorStop(1, 'rgba(64, 113, 185, 0)');
-      context.fillStyle = haze;
-      context.fillRect(
-        centerX - radius * 1.05,
-        centerY - radius * 1.05,
-        radius * 2.1,
-        radius * 2.1,
-      );
-
-      groups.forEach((stars, color) => {
-        context.fillStyle = COLORS[color];
-        context.beginPath();
-        for (const star of stars) {
-          const depth = 1 + star.z * 0.16;
-          let baseX =
-            centerX + (star.x * cosine + star.z * sine) * radius * depth;
-          let baseY = centerY + (star.y + star.z * pitch) * radius * depth;
-          if (arrivalElapsed < 3.45) {
-            const progress = Math.max(
-              0,
-              Math.min(
-                1,
-                (arrivalElapsed - star.arrivalDelay) / star.arrivalDuration,
-              ),
-            );
-            // Staggered, curved flights gather stars from across and beyond the
-            // viewport. Smoothstep brings each one to rest without a final snap.
-            const travel = progress * progress * (3 - 2 * progress);
-            const remaining = 1 - travel;
-            const fromX = star.arrivalX * width;
-            const fromY = star.arrivalY * height;
-            const flightX = baseX - fromX;
-            const flightY = baseY - fromY;
-            const bend = Math.sin(progress * Math.PI) * star.arrivalBend;
-            baseX = fromX + flightX * travel - flightY * bend * remaining;
-            baseY = fromY + flightY * travel + flightX * bend * remaining;
-          }
-          let forceX = 0;
-          let forceY = 0;
-          if (inside && delta > 0) {
-            const sx = baseX + star.dx;
-            const sy = baseY + star.dy;
-            const t =
-              sweepLength > 0
-                ? Math.max(
-                    0,
-                    Math.min(
-                      1,
-                      ((sx - startX) * sweepX + (sy - startY) * sweepY) /
-                        sweepLength,
-                    ),
-                  )
-                : 1;
-            const offsetX = sx - (startX + sweepX * t);
-            const offsetY = sy - (startY + sweepY * t);
-            const distance = Math.hypot(offsetX, offsetY);
-            if (distance < interactionRadius) {
-              const falloff = (1 - distance / interactionRadius) ** 2;
-              const nx =
-                distance > 0.1 ? offsetX / distance : Math.cos(star.phase);
-              const ny =
-                distance > 0.1 ? offsetY / distance : Math.sin(star.phase);
-              forceX = (nx - ny * 0.38) * falloff * 6400;
-              forceY = (ny + nx * 0.38) * falloff * 6400;
-              // Movement transfers momentum, visibly pulling stars along a pass.
-              star.vx += Math.max(-50, Math.min(50, sweepX)) * falloff * 1.9;
-              star.vy += Math.max(-50, Math.min(50, sweepY)) * falloff * 1.9;
-            }
-          }
-          // A damped spring returns every star to its own three-dimensional home.
-          // Small substeps keep the response stable after a slow animation frame.
-          const steps = Math.max(1, Math.ceil(delta / (1 / 120)));
-          const step = delta / steps;
-          for (let i = 0; i < steps; i += 1) {
-            star.vx += (forceX - star.dx * 24 - star.vx * 6.4) * step;
-            star.vy += (forceY - star.dy * 24 - star.vy * 6.4) * step;
-            star.dx += star.vx * step;
-            star.dy += star.vy * step;
-          }
-          star.screenX = baseX + star.dx;
-          star.screenY = baseY + star.dy;
-          const size = star.size * (mobileComposition ? 0.8 : 1) * depth;
-          context.rect(star.screenX, star.screenY, size, size);
-        }
-        context.fill();
-      });
-      for (const stars of groups) {
-        for (const star of stars) {
-          if (!star.luminous) continue;
-          const size = (10 + star.size * 7) * (mobileComposition ? 0.8 : 1);
-          context.globalAlpha = reducedMotion
-            ? 0.8
-            : 0.72 + Math.sin(elapsed * 0.7 + star.phase) * 0.22;
-          context.drawImage(
-            bloom,
-            star.screenX - size / 2,
-            star.screenY - size / 2,
-            size,
-            size,
-          );
-        }
-      }
-      context.globalAlpha = 1;
-      pointer.lastX = pointer.clientX;
-      pointer.lastY = pointer.clientY;
-      pointer.moved = false;
+      vignette.addColorStop(0.5, '#000');
+      vignette.addColorStop(1, 'transparent');
+      context.globalCompositeOperation = 'destination-in';
+      context.fillStyle = vignette;
+      context.fillRect(0, 0, width, height);
+      context.globalCompositeOperation = 'source-over';
     };
 
     const canAnimate = () =>
@@ -351,7 +272,6 @@ const AnimatedBackground = ({
         : 0;
       previousTime = time;
       elapsed += delta;
-      arrivalElapsed = Math.min(3.45, arrivalElapsed + delta);
       draw(delta);
       animationFrame = window.requestAnimationFrame(animate);
     };
@@ -360,7 +280,6 @@ const AnimatedBackground = ({
       animationFrame = 0;
       previousTime = 0;
       pointer.active = false;
-      pointer.moved = false;
       if (canAnimate()) animationFrame = window.requestAnimationFrame(animate);
     };
     updatePlaybackRef.current = updatePlayback;
@@ -378,33 +297,20 @@ const AnimatedBackground = ({
         return;
       width = nextWidth;
       height = nextHeight;
+      mobile = width <= 760;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const nextMobileComposition = width <= 760;
-      radius = nextMobileComposition
-        ? Math.min(width * 0.45, 300)
-        : Math.min(width * 0.29, height * 0.49, 520);
-      if (nextMobileComposition !== mobileComposition) {
-        mobileComposition = nextMobileComposition;
-        groups = makeParticles(mobileComposition ? 5600 : 8400);
-      }
       draw();
     };
     const onPointerMove = (event: PointerEvent) => {
       if (!canAnimate()) return;
-      if (!pointer.active) {
-        pointer.lastX = event.clientX;
-        pointer.lastY = event.clientY;
-      }
       pointer.active = true;
       pointer.clientX = event.clientX;
       pointer.clientY = event.clientY;
-      pointer.moved = true;
     };
     const onPointerLeave = () => {
       pointer.active = false;
-      pointer.moved = false;
     };
     const onPointerEnd = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') onPointerLeave();
@@ -412,19 +318,8 @@ const AnimatedBackground = ({
     const onMotionChange = () => {
       reducedMotion = motionPreference.matches;
       if (reducedMotion) {
-        arrivalElapsed = 3.45;
-        elapsed = 0;
-        viewX = 0;
-        viewY = 0;
         pointer.active = false;
-        for (const stars of groups) {
-          for (const star of stars) {
-            star.dx = 0;
-            star.dy = 0;
-            star.vx = 0;
-            star.vy = 0;
-          }
-        }
+        peak.strength = 0;
         draw();
       }
       updatePlayback();
@@ -472,19 +367,10 @@ const AnimatedBackground = ({
   return (
     <div
       ref={sceneRef}
-      className={`galaxy-scene ${className}`.trim()}
+      className={`topography-scene ${className}`.trim()}
       aria-hidden="true"
-      style={{
-        position: 'absolute',
-        inset: 0,
-        overflow: 'hidden',
-        pointerEvents: 'none',
-      }}
     >
-      <canvas
-        ref={canvasRef}
-        style={{ display: 'block', width: '100%', height: '100%' }}
-      />
+      <canvas ref={canvasRef} />
     </div>
   );
 };

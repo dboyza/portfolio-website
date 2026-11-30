@@ -1,4 +1,4 @@
-/* A dark stage for the personal star sculpture, framed as a console. */
+/* A dark stage for the contour field, framed as a console. */
 .hero {
   position: relative;
   isolation: isolate;
@@ -38,8 +38,21 @@
 /* Entrances hold on their first frame until the boot sequence ends. */
 html:not([data-booted]) .hero-copy > *,
 html:not([data-booted]) .hero-bottom,
-html:not([data-booted]) .hero-hud {
+html:not([data-booted]) .hero-hud,
+html:not([data-booted]) .topography-scene {
   animation-play-state: paused;
+}
+.topography-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: contours-in 2.4s 200ms var(--ease-out) both;
+}
+.topography-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .hero-greeting,
 .hero-role {
@@ -292,6 +305,11 @@ html:not([data-booted]) .hero-hud {
   from {
     opacity: 0;
     scale: 1.02;
+  }
+}
+@keyframes contours-in {
+  from {
+    opacity: 0;
   }
 }
 @keyframes nudge {

@@ -19,7 +19,9 @@ const heroSignals = ['MLOps', 'AI/ML Platforms', 'Cloud Infrastructure'];
 const Hero = () => {
   const [paused, setPaused] = useState(false);
   const [firstName, ...lastName] = profile.name.split(' ');
-  const toggleLabel = paused ? 'Resume star animation' : 'Pause star animation';
+  const toggleLabel = paused
+    ? 'Resume background animation'
+    : 'Pause background animation';
 
   return (
     <section
@@ -27,8 +29,8 @@ const Hero = () => {
       className="hero"
       tabIndex={-1}
       onPointerDown={(event) => {
-        // Dragging the stars should not start a selection in nearby copy.
-        // Text and controls retain their native behavior; touch can still scroll.
+        // Dragging across the contours should not start a selection in nearby
+        // copy. Text and controls keep their native behavior; touch can scroll.
         if (
           event.pointerType === 'mouse' &&
           event.target === event.currentTarget

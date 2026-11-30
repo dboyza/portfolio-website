@@ -1,5 +1,5 @@
 // Sample by distance along the pen path, so small loops and long flourishes
-// receive the same star density. This is shared by the canvas and share card.
+// receive the same star density. The share card generator uses it.
 export function createStrokeSampler(strokes) {
   const segments = [];
   let totalLength = 0;

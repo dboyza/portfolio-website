@@ -24,7 +24,7 @@ Keep it accurate as the project evolves, and correct or prune guidance that the 
 - Run `npm run lint` and `npm run build` before committing implementation changes.
 - Respect reduced-motion preferences and maintain keyboard accessibility when adding animation or interaction.
 - Preserve existing text unless the user requests copy changes or removal, including terminal output and text inside SVG assets.
-- Keep the personal star sculpture isolated in `AnimatedBackground.tsx`; pause it offscreen, in hidden tabs, and for reduced motion.
+- Keep the hero contour field isolated in `AnimatedBackground.tsx`; pause it offscreen, in hidden tabs, and for reduced motion.
 - Use a dark theme only, spell the employer `JPMorganChase`, and keep the terminal visible without a disclosure.
 - Keep projects visible and interactive.
 
@@ -52,5 +52,5 @@ Keep it accurate as the project evolves, and correct or prune guidance that the 
 - Keep full-resolution sources in `assets/`; serve generated variants from `public/`.
 - Project screenshot sources live in `assets/projects/`; list each one in the generator and in the project's `shots` in `src/data/portfolio.ts`.
 - `src/data/land-mask.json` is generated; edit the generator instead.
-- The hero and share card use the letterforms in `src/data/monogram.json`; edit the generator instead of generated image files.
-- Keep the signature initials font-independent, with shared distance-based star sampling in `src/data/sample-strokes.mjs`.
+- The share card uses the star monogram letterforms in `src/data/monogram.json`; edit the generator instead of generated image files.
+- Keep the signature initials font-independent, with distance-based star sampling in `src/data/sample-strokes.mjs`.
