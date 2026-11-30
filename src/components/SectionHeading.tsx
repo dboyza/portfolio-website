@@ -6,13 +6,13 @@ type SectionHeadingProps = {
 };
 
 const sectionNumbers: Record<string, string> = {
-  About: '01 / THE PERSON',
-  'About Me': '01 / THE PERSON',
-  'Career Direction': '02 / THE DIRECTION',
-  Projects: '03 / SELECTED EXPLORATIONS',
-  Skills: '04 / THE TOOLKIT',
+  About: '01 / WHO I AM',
+  'About Me': '01 / WHO I AM',
+  'Career Direction': "02 / WHAT'S NEXT",
+  Projects: '03 / SIDE PROJECTS',
+  Skills: '04 / WHAT I USE',
   Certifications: '05 / CREDENTIALS',
-  Education: '06 / FOUNDATIONS',
+  Education: '06 / SCHOOL',
 };
 
 const SectionHeading = ({ title, eyebrow }: SectionHeadingProps) => {

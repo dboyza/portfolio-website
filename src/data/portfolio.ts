@@ -75,13 +75,13 @@ export const navItems = [
 ];
 
 export const aboutParagraphs = [
-  'I am currently a Software Engineer at JPMorganChase working on an internal agentic platform and model serving.',
-  'I’m especially interested in platform engineering, cloud infrastructure, backend systems, and automation tools that improve speed, reliability, and security.',
+  "I'm a software engineer at JPMorganChase, where I work on model serving and an internal platform for AI agents.",
+  'The work I enjoy most is the stuff underneath: platform engineering, cloud infrastructure, backend systems, and automation that makes shipping faster and safer.',
 ];
 
 export const careerDirection: CareerDirection = {
   lookingFor:
-    'I’m building MLOps experience at JPMorganChase while growing deeper expertise in platform engineering, cloud infrastructure, and production automation.',
+    "Right now I'm learning MLOps on the job. Next, I want to go deeper on platform engineering and cloud infrastructure, especially automating production systems.",
   currentlyBuilding: [
     'MLOps',
     'Platform engineering',
@@ -99,9 +99,9 @@ export const projects: Project[] = [
     labType: 'Terminal Learning Tool',
     status: 'Release candidate',
     description:
-      'An offline Python tutor for learning by building and repairing programs in your terminal.',
+      'An offline Python tutor that runs in your terminal. You learn by writing programs and fixing broken ones.',
     details: [
-      'It includes 75 lessons, 12 projects, and 21 chapters with local progress, interactive checks, hints, and reference solutions.',
+      '21 chapters, 75 lessons, and 12 projects, with checks, hints, and reference solutions along the way. Your progress stays on your machine.',
     ],
     image: '/project-pytuitor.svg',
     imageAlt: 'Pytuitor logo showing an open book with a terminal prompt',
@@ -124,9 +124,9 @@ export const projects: Project[] = [
     labType: 'Desktop Security Tool',
     status: 'v0.1.3',
     description:
-      'A watch-only desktop app for reviewing Bitcoin wallets, coins, and transactions before signing.',
+      'A watch-only desktop app for looking over a Bitcoin wallet before you sign anything.',
     details: [
-      'Review coins, fees, change, and partially signed Bitcoin transactions on macOS and Windows without storing private keys or signing transactions.',
+      'Check coins, fees, change, and partially signed transactions on macOS or Windows. It never stores private keys and never signs anything itself.',
     ],
     image: '/project-xpubshield.png',
     imageAlt: 'XpubShield logo showing an orange X inside a teal shield',
@@ -149,43 +149,43 @@ export const skillGroups: SkillGroup[] = [
   {
     title: 'Cloud & Infrastructure',
     icon: 'cloud',
-    summary: 'Designing repeatable cloud and network foundations for secure workloads.',
+    summary: 'Infrastructure as code, so cloud and network setups can be rebuilt the same way every time.',
     items: ['AWS', 'Terraform', 'Ansible'],
   },
   {
     title: 'System Administration',
     icon: 'network',
-    summary: 'Managing identity, access, naming, and Linux integration for enterprise environments.',
+    summary: 'Identity and access in a large enterprise network, plus DNS and getting Linux hosts to join Active Directory.',
     items: ['DNS', 'Load Balancing', 'Active Directory', 'Group Policy', 'SSSD', 'BeyondTrust'],
   },
   {
     title: 'DevOps & Automation',
     icon: 'settings',
-    summary: 'Connecting code, pipelines, tickets, and releases into cleaner delivery loops.',
+    summary: 'Getting code from a commit to a release with fewer manual steps.',
     items: ['Jenkins', 'GitLab CI', 'Git', 'GitHub', 'GitLab', 'Jira'],
   },
   {
     title: 'Containers & Platform Engineering',
     icon: 'boxes',
-    summary: 'Running services on container platforms with practical routing and virtualization support.',
+    summary: 'Running services in containers and on Kubernetes, including the routing in front of them. VMs too.',
     items: ['Docker', 'Kubernetes', 'Helm', 'Ingress', 'Traefik', 'VMware', 'VirtualBox'],
   },
   {
     title: 'Monitoring, Logging & Security',
     icon: 'shield',
-    summary: 'Improving visibility, auditability, and secret handling across environments.',
+    summary: 'Knowing what happened and who did it, and keeping secrets out of the code.',
     items: ['ELK Stack', 'CloudWatch', 'CloudTrail', 'HashiCorp Vault'],
   },
   {
     title: 'Databases & Data',
     icon: 'database',
-    summary: 'Working with relational and cloud-native data stores that support backend systems.',
+    summary: 'The relational and cloud databases that backend services sit on.',
     items: ['PostgreSQL', 'MySQL', 'Oracle SQL', 'DynamoDB', 'SQL'],
   },
   {
     title: 'Systems & Scripting',
     icon: 'server',
-    summary: 'Automating Linux and Windows operations with scripts, shells, and practical systems knowledge.',
+    summary: 'Scripts for the repetitive parts of running Linux and Windows machines.',
     items: [
       'Linux',
       'RHEL',
@@ -243,7 +243,7 @@ export const degrees: Degree[] = [
     school: 'Penn State',
     programs: ['B.S. Computer Science, Major', 'Cybersecurity, Minor'],
     timeframe: '2019-2023',
-    description: 'Academic foundation in software engineering, systems, networking, and security.',
+    description: 'Four years of computer science, with a cybersecurity minor on the side.',
     focusAreas: [
       'Software Development',
       'Data Structures & Algorithms',

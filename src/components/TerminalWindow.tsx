@@ -123,7 +123,7 @@ const TerminalWindow = () => {
         'Career direction:',
         'Current role: Software Engineer working on MLOps at JPMorganChase',
         careerDirection.lookingFor,
-        `Currently sharpening: ${careerDirection.currentlyBuilding.join(', ')}`,
+        `Getting better at: ${careerDirection.currentlyBuilding.join(', ')}`,
       ];
     }
 
@@ -135,7 +135,7 @@ const TerminalWindow = () => {
       return [
         'Current role: Software Engineer working on MLOps at JPMorganChase',
         '',
-        'Currently sharpening:',
+        'Getting better at:',
         ...careerDirection.currentlyBuilding.map((item) => `- ${item}`),
       ];
     }

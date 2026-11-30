@@ -24,6 +24,7 @@ Keep it accurate as the project evolves, and correct or prune guidance that the 
 - Run `npm run lint` and `npm run build` before committing implementation changes.
 - Respect reduced-motion preferences and maintain keyboard accessibility when adding animation or interaction.
 - Preserve existing text unless the user requests copy changes or removal, including terminal output and text inside SVG assets.
+- Write site copy in a plain, first-person voice: concrete and varied, with straight apostrophes, and no buzzword lists, stacked abstract triads, or grandiose labels.
 - Keep the hero contour field in `AnimatedBackground.tsx`, with its shared terrain math in `src/lib/topography.mjs`; pause it offscreen, in hidden tabs, and for reduced motion.
 - Use a dark theme only, spell the employer `JPMorganChase`, and keep the terminal visible without a disclosure.
 - Keep projects visible and interactive.

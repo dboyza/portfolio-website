@@ -22,7 +22,7 @@ const CareerDirection = () => (
             className="panel-icon"
             aria-hidden="true"
           />
-          <h3 className="panel-title">Where I am headed</h3>
+          <h3 className="panel-title">Where I'm headed</h3>
           <p className="career-statement">{careerDirection.lookingFor}</p>
         </article>
         <article
@@ -32,7 +32,7 @@ const CareerDirection = () => (
           style={{ transitionDelay: '90ms' }}
         >
           <header className="panel-head">
-            <h3 className="panel-title">Currently sharpening</h3>
+            <h3 className="panel-title">What I'm getting better at</h3>
             <Wrench
               size={20}
               strokeWidth={1.4}

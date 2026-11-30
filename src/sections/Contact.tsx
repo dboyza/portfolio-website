@@ -24,7 +24,7 @@ const Contact = () => (
   <section id="contact" className="section-rule contact">
     <div className="content-shell contact-copy reveal-on-scroll" data-reveal>
       <p className="section-eyebrow">
-        <Decode text="07 / START A CONVERSATION" />
+        <Decode text="07 / GET IN TOUCH" />
       </p>
       <h2 className="contact-title">
         <Decode text="Let's Connect" delay={140} />
