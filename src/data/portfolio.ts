@@ -209,6 +209,13 @@ export const certifications: Certification[] = [
     icon: 'anthropic',
   },
   {
+    name: 'Claude Certified Architect - Foundations',
+    issuer: 'Anthropic',
+    href: 'https://www.credly.com/badges/c035bd51-4318-4e9e-b1b0-a95cb32e3ef1/public_url',
+    badge: '/badge-claude-certified-architect-foundations.png',
+    icon: 'anthropic',
+  },
+  {
     name: 'AWS Certified Solutions Architect - Associate',
     issuer: 'Amazon Web Services',
     href: 'https://cp.certmetrics.com/amazon/en/public/verify/credential/aff76c7b9f634d7ca27f8aa5b4c3a868',
